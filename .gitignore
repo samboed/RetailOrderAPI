@@ -1,0 +1,22 @@
+# --- PyCharm / JetBrains IDE ---
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+
+# --- Virtual Environments ---
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# --- Python Bytecode & Caches ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
