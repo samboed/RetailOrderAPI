@@ -62,6 +62,54 @@ class Product(models.Model):
     def __str__(self) -> str:
         return self.name
 
+
+class ProductInfo(models.Model):
+    model = models.CharField(
+        max_length=100,
+        null=False,
+        verbose_name='Model'
+    )
+    quantity = models.PositiveIntegerField(
+        null=False,
+        default=0,
+        verbose_name='Quantity'
+    )
+    price_opt = models.DecimalField(
+        null=False,
+        max_digits=12,
+        decimal_places=2,
+        verbose_name='Wholesale Price'
+
+    )
+    price_rcc = models.DecimalField(
+        null=False,
+        max_digits=12,
+        decimal_places=2,
+        verbose_name='Recommended Retail Price'
+    )
+
+    product = models.ForeignKey(
+        Product,
+        null=False,
+        on_delete=models.CASCADE,
+        verbose_name='Product'
+    )
+    shop = models.ForeignKey(
+        Shop,
+        null=False,
+        on_delete=models.CASCADE,
+        verbose_name='Shop'
+    )
+
+    def __str__(self) -> str:
+        return self.model
+
+
+class Parameter(models.Model):
+    name = models.CharField(
+        max_length=100,
+        null=False,
+        verbose_name='Name'
     )
 
     def __str__(self):
