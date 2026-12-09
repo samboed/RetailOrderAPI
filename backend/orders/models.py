@@ -1,3 +1,4 @@
+from django.contrib.auth.models import User
 from django.db import models
 
 
@@ -154,3 +155,36 @@ class Order(models.Model):
 
     def __str__(self) -> str:
         return str(self.created_at)
+
+
+class OrderItem(models.Model):
+    quantity = models.PositiveIntegerField(
+        null=False,
+        default=1,
+        verbose_name='Quantity'
+    )
+
+    order = models.ForeignKey(
+        Order,
+        on_delete=models.CASCADE,
+        primary_key=True,
+        related_name='order_items',
+        verbose_name='Order'
+    )
+    product = models.ForeignKey(
+        Product,
+        primary_key=True,
+        on_delete=models.CASCADE,
+        related_name='order_items',
+        verbose_name='Product'
+    )
+    shop = models.ForeignKey(
+        Shop,
+        primary_key=True,
+        on_delete=models.CASCADE,
+        related_name='order_items',
+        verbose_name='Shop'
+    )
+
+class UserContact(models.Model):
+    ...
