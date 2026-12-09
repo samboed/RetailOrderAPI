@@ -114,3 +114,43 @@ class Parameter(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class Order(models.Model):
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'Pending'
+        PROCESSING = 'processing', 'Processing'
+        SHIPPED = 'shipped', 'Shipped'
+        DELIVERED = 'delivered', 'Delivered'
+        ON_HOLD = 'on_hold', 'On hold'
+        CANCELED = 'canceled', 'Canceled'
+        RETURN_REQUESTED = 'return_requested', 'Return requested',
+        RETURNED = 'returned', 'Returned'
+
+    created_at = models.DateTimeField(
+        null=False,
+        auto_now_add=True,
+        verbose_name='Created at'
+    )
+    updated_at = models.DateTimeField(
+        null=False,
+        auto_now=True,
+        verbose_name='Updated_at'
+    )
+    status = models.CharField(
+        max_length=20,
+        null=False,
+        choices=Status,
+        default=Status.PENDING,
+        verbose_name='Status'
+    )
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='orders',
+        verbose_name='User'
+    )
+
+    def __str__(self) -> str:
+        return str(self.created_at)
