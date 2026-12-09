@@ -13,7 +13,7 @@ class Shop(models.Model):
         verbose_name='URL'
     )
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name
 
 
