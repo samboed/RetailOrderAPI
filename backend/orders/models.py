@@ -15,3 +15,18 @@ class Shop(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class Category(models.Model):
+    name = models.CharField(
+        max_length=60,
+        null=False,
+        verbose_name='Name'
+    )
+
+    shops = models.ManyToManyField(
+        Shop
+    )
+
+    def __str__(self):
+        return self.name
