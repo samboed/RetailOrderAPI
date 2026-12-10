@@ -187,4 +187,21 @@ class OrderItem(models.Model):
     )
 
 class UserContact(models.Model):
-    ...
+    phone = models.CharField(
+        max_length=20,
+        null=False,
+        verbose_name='Phone Number'
+    )
+    email = models.EmailField(
+        max_length=254,
+        null=False,
+        verbose_name='Email Address'
+    )
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='contacts',
+        verbose_name='User'
+    )
+
+
