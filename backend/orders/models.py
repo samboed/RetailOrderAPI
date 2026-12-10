@@ -158,29 +158,30 @@ class Order(models.Model):
 
 
 class OrderItem(models.Model):
+    pk = models.CompositePrimaryKey(
+        "order_id", "product_id", "shop_id"
+    )
+
     quantity = models.PositiveIntegerField(
         null=False,
         default=1,
         verbose_name='Quantity'
     )
 
-    order = models.ForeignKey(
+    order_id = models.ForeignKey(
         Order,
         on_delete=models.CASCADE,
-        primary_key=True,
         related_name='order_items',
         verbose_name='Order'
     )
-    product = models.ForeignKey(
+    product_id = models.ForeignKey(
         Product,
-        primary_key=True,
         on_delete=models.CASCADE,
         related_name='order_items',
         verbose_name='Product'
     )
-    shop = models.ForeignKey(
+    shop_id = models.ForeignKey(
         Shop,
-        primary_key=True,
         on_delete=models.CASCADE,
         related_name='order_items',
         verbose_name='Shop'
