@@ -247,7 +247,7 @@ class UserAddress(models.Model):
     user = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
-        related_name='contacts',
+        related_name='addresses',
         verbose_name='User'
     )
 
