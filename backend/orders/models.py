@@ -64,6 +64,29 @@ class Product(models.Model):
         return self.name
 
 
+class Parameter(models.Model):
+    name = models.CharField(
+        max_length=100,
+        null=False,
+        verbose_name='Name'
+    )
+
+    unit = models.CharField(
+        max_length=20,
+        null=False,
+        verbose_name='Unit'
+    )
+
+    value = models.CharField(
+        max_length=100,
+        null=False,
+        verbose_name='Value'
+    )
+
+    def __str__(self):
+        return self.name
+
+
 class ProductInfo(models.Model):
     model = models.CharField(
         max_length=100,
@@ -89,6 +112,10 @@ class ProductInfo(models.Model):
         verbose_name='Recommended Retail Price'
     )
 
+    parameter = models.ManyToManyField(
+        Parameter,
+        related_name='product_infos'
+    )
     product = models.ForeignKey(
         Product,
         null=False,
@@ -106,15 +133,7 @@ class ProductInfo(models.Model):
         return self.model
 
 
-class Parameter(models.Model):
-    name = models.CharField(
-        max_length=100,
-        null=False,
-        verbose_name='Name'
-    )
 
-    def __str__(self):
-        return self.name
 
 
 class Order(models.Model):
@@ -159,7 +178,7 @@ class Order(models.Model):
 
 class OrderItem(models.Model):
     pk = models.CompositePrimaryKey(
-        "order_id", "product_id", "shop_id"
+        "order", "product", "shop"
     )
 
     quantity = models.PositiveIntegerField(
@@ -168,19 +187,19 @@ class OrderItem(models.Model):
         verbose_name='Quantity'
     )
 
-    order_id = models.ForeignKey(
+    order= models.ForeignKey(
         Order,
         on_delete=models.CASCADE,
         related_name='order_items',
         verbose_name='Order'
     )
-    product_id = models.ForeignKey(
+    product = models.ForeignKey(
         Product,
         on_delete=models.CASCADE,
         related_name='order_items',
         verbose_name='Product'
     )
-    shop_id = models.ForeignKey(
+    shop = models.ForeignKey(
         Shop,
         on_delete=models.CASCADE,
         related_name='order_items',
