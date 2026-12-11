@@ -12,6 +12,8 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 from pathlib import Path
 
+from celery.schedules import crontab
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -39,6 +41,8 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'rest_framework_json_api',
+    'rest_framework.authtoken',
+    'authentication',
     'orders'
 ]
 
@@ -68,6 +72,13 @@ TEMPLATES = [
         },
     },
 ]
+
+CELERYBEAT_SCHEDULE = {
+    'deleting_unverified_user': {
+        'task': 'authentication.tasks.delete_unverified_user',
+        'schedule': crontab(minute=0),
+    },
+}
 
 WSGI_APPLICATION = 'backend.wsgi.application'
 
