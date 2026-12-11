@@ -4,7 +4,7 @@ class CSVFileImportSerializer(serializers.Serializer):
     file = serializers.FileField(read_only=True)
 
 
-class ProductImportSerializer(serializers.Serializer):
+class ProductImportCSVSerializer(serializers.Serializer):
     shop = serializers.CharField(
         max_length=100,
     )
