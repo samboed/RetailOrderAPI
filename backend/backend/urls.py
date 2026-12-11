@@ -17,6 +17,9 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
+from orders.views import PriceListUpdateCSV
+
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path(f'{API_V1_PREFIX}products/', PriceListUpdateCSV.as_view())
 ]
