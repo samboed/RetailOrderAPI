@@ -1,5 +1,6 @@
-from django.contrib.auth.models import User
 from django.db import models
+
+from authentication.models import User
 
 
 class Shop(models.Model):
