@@ -25,7 +25,7 @@ API_V1_PREFIX = 'api/v1/'
 urlpatterns = [
     path('admin/', admin.site.urls),
     path(f'{API_V1_PREFIX}auth/', include('authentication.urls')),
-    path(f'{API_V1_PREFIX}products/', PriceListUpdateCSV.as_view())
     path(f'{API_V1_PREFIX}products/', ProductListView.as_view()),
     path(f'{API_V1_PREFIX}products/<int:pk>', ProductRetrieveView.as_view()),
+    path(f'{API_V1_PREFIX}shops/', ShopListView.as_view()),
 ]
