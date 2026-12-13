@@ -1,13 +1,107 @@
-from django.http.response import JsonResponse
-from rest_framework import status
+import openpyxl
+
+from django.db import transaction
+from django.http import JsonResponse
+from rest_framework.exceptions import NotFound
+from rest_framework.generics import (
+    ListAPIView, RetrieveUpdateAPIView,
+    CreateAPIView, RetrieveAPIView, DestroyAPIView, ListCreateAPIView
+)
+from rest_framework.parsers import MultiPartParser
+from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Product
+from .models import Category, Product, ProductInfo, ProductParameter, OrderItem, Order, UserAddress, UserContact
+from authentication.models import Shop
+from .serializers import ProductInfoImportCSVSerializer, CatalogSerializer, ShopSerializer, \
+    OrderItemsOutSerializer, CartItemInChangeQuantitySerializer, OrderSerializer, \
+    OrderShortModelSerializer, OrderModelSerializer, CartInSerializer
 
 
-class ProductCreateView(APIView):
+class PriceListUpdateCSV(APIView):
+    parser_classes = [MultiPartParser]
+
     def post(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
+        if not request.user.shop:
+            return JsonResponse({'status': False, 'message': 'Only for sellers'}, status=403)
+
+        xlsx_file = request.FILES.get('file')
+        if not xlsx_file:
+            return JsonResponse({'status': False, 'message': 'No file'}, status=400)
+
+        if not xlsx_file.name.endswith('.xlsx'):
+            return JsonResponse({'status': False, 'message': 'Incorrect format'}, status=400)
+
+        workbook = openpyxl.load_workbook(filename=xlsx_file, data_only=True)
+
+        base_fields = {'name', 'model', 'price_opt', 'price_rrc', 'quantity'}
+
+        error_details = []
+        for sheet_name in workbook.sheetnames:
+            if sheet_name.lower() == 'instruction':
+                continue
+
+            sheet = workbook[sheet_name]
+
+            headers = tuple(next(sheet.iter_rows(min_row=1, values_only=True)))
+
+            if not headers or not base_fields.issubset(headers):
+                error_details.append({f'Required columns are missed: {base_fields} in sheet {sheet_name!r}'})
+
+            try:
+                with transaction.atomic():
+                    for row_num, row in enumerate(
+                            sheet.iter_rows(min_row=2, values_only=True), start=2):
+                        data = dict(zip(headers, row))
+                        data.update({'category': sheet_name})
+                        serializer = ProductInfoImportCSVSerializer(data=data)
+                        if not serializer.is_valid():
+                            error_details.append(f'Error on row {row_num} in sheet {sheet_name!r}: {serializer.errors}')
+                            continue
+
+                        valid_data = serializer.validated_data
+
+                        category, _ = Category.objects.get_or_create(name=valid_data['category'])
+                        category.shops.add(request.user.shop.id)
+
+                        product_info = ProductInfo.objects.create(
+                            model=valid_data['model'],
+                            price_opt=valid_data['price_opt'],
+                            price_rrc=valid_data['price_rrc'],
+                            quantity=valid_data['quantity'],
+
+                        )
+
+                        for key in serializer.fields:
+                            data.pop(key)
+
+                        parameter_ids = []
+                        for key, value in data.items():
+                            if key not in base_fields and value and str(value).strip():
+                                parameter, _ = ProductParameter.objects.update_or_create(
+                                    name=key.strip(),
+                                    value=str(value).strip()
+                                )
+                                parameter_ids.append(parameter.id)
+
+                        product_info.parameters.set(parameter_ids)
+
+                        product, _ = Product.objects.get_or_create(
+                            name=valid_data['name'],
+                            category=category,
+                            shop=request.user.shop,
+                            product_info=product_info
+                        )
+
+            except ValueError as e:
+                error_details.append(str(e))
+
+        if error_details:
+            return JsonResponse({'status': False, 'errors': error_details})
+
+        return JsonResponse({'status': True})
+
             return JsonResponse(
                 {
                     'status': False,
