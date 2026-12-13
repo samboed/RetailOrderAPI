@@ -57,7 +57,7 @@ def confirm_email(request, uidb64: str, token: str):
     if not default_token_generator.check_token(user, token):
         return Response(status=400)
 
-    user.is_active = True
+    user.email_verified = True
     user.save()
 
     return Response(status=200)
