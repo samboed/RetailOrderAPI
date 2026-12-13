@@ -28,4 +28,6 @@ urlpatterns = [
     path(f'{API_V1_PREFIX}products/', ProductListView.as_view()),
     path(f'{API_V1_PREFIX}products/<int:pk>', ProductRetrieveView.as_view()),
     path(f'{API_V1_PREFIX}shops/', ShopListView.as_view()),
+    path(f'{API_V1_PREFIX}cart/items/', CartItemsView.as_view()),
+    path(f'{API_V1_PREFIX}cart/items/<int:product_id>', CartItemView.as_view()),
 ]
