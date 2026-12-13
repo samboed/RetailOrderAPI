@@ -261,3 +261,28 @@ class Order(models.Model):
     def __str__(self) -> str:
         return str(self.created_at)
 
+
+class OrderItem(models.Model):
+    pk = models.CompositePrimaryKey(
+        "order", "product"
+    )
+
+    quantity = models.PositiveIntegerField(
+        null=False,
+        default=1,
+        verbose_name='Quantity'
+    )
+
+    order= models.ForeignKey(
+        Order,
+        on_delete=models.CASCADE,
+        related_name='order_items',
+        verbose_name='Order'
+    )
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name='order_items',
+        verbose_name='Product'
+    )
+
