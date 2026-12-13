@@ -142,31 +142,30 @@ class UserAddress(models.Model):
         max_length=20,
         null=False,
         verbose_name='House'
-    ),
+    )
     structure = models.CharField(
         max_length=20,
         null=True,
         blank=True,
         verbose_name='House'
-    ),
+    )
     building = models.CharField(
         max_length=20,
         null=True,
         blank=True,
         verbose_name='House'
-    ),
+    )
     apartment = models.CharField(
         max_length=20,
         null=True,
         blank=True,
         verbose_name='Apartment'
-    ),
+    )
     postal_code = models.CharField(
         max_length=20,
         null=False,
         verbose_name='Postal Code'
     )
-
 
     user = models.ForeignKey(
         User,
