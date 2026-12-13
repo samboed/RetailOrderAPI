@@ -90,7 +90,7 @@ class LoginView(GenericAPIView):
                 status=401
             )
 
-        token, _ = Token.objects.create(user=user)
+        token, _ = Token.objects.get_or_create(user=user)
 
         return Response({'token': token.key}, status=200)
 
