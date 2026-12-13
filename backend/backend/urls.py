@@ -17,7 +17,8 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 
-from orders.views import PriceListUpdateCSV
+from orders.views import PriceListUpdateCSV, ProductListView, ShopView, ShopListView, ProductRetrieveView, \
+    CartItemsView, CartItemView, OrdersView, OrderView
 
 API_V1_PREFIX = 'api/v1/'
 
@@ -25,4 +26,6 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path(f'{API_V1_PREFIX}auth/', include('authentication.urls')),
     path(f'{API_V1_PREFIX}products/', PriceListUpdateCSV.as_view())
+    path(f'{API_V1_PREFIX}products/', ProductListView.as_view()),
+    path(f'{API_V1_PREFIX}products/<int:pk>', ProductRetrieveView.as_view()),
 ]
