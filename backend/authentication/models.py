@@ -76,17 +76,28 @@ class CustomUserManager(UserManager, BaseUserManager):
     acreate_superuser.alters_data = True
 
 
+class Shop(models.Model):
+    name = models.CharField(
+        max_length=100,
+        null=False,
+        verbose_name='Name'
+    )
+    url = models.URLField(
+        null=True,
+        unique=True,
+        verbose_name='URL'
+    )
+
+    def __str__(self) -> str:
+        return self.name
+
+
 class User(AbstractUser):
     username = None
     email = models.EmailField(
         null=False,
         unique=True,
         verbose_name='Email Address'
-    )
-    is_seller = models.BooleanField(
-        null=False,
-        default=False,
-        verbose_name='Seller Status'
     )
     email_verified = models.BooleanField(
         null=False,
@@ -95,6 +106,14 @@ class User(AbstractUser):
     )
 
     objects = CustomUserManager()
+
+    shop = models.ForeignKey(
+        Shop,
+        null=True,
+        on_delete=models.CASCADE,
+        related_name='shops',
+        verbose_name='Seller'
+    )
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = []
