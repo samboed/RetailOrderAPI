@@ -174,6 +174,138 @@ class ShopListView(ListAPIView):
     queryset = Shop.objects.all()
     serializer_class = ShopSerializer
 
+
+class CartItemView(CreateAPIView, DestroyAPIView):
+    queryset = OrderItem.objects.all()
+    serializer_class = CartItemInChangeQuantitySerializer
+
+    def create(self, request, product_id, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        order, _ = Order.objects.get_or_create(user=request.user, status=Order.Status.BASKET)
+
+        quantity = serializer.data['quantity']
+        item = OrderItem.objects.filter(order=order, product_id=product_id).first()
+        if quantity >= 0:
+            if not item:
+                OrderItem.objects.create(order=order, product_id=product_id, quantity=quantity)
+            else:
+                item.quantity += quantity
+                item.save()
+
+        order_items = OrderItem.objects.filter(order=order).all()
+
+        page = self.paginate_queryset(order_items)
+
+        serializer_order_item = OrderItemsOutSerializer(page)
+
+        return self.get_paginated_response(serializer_order_item.data)
+
+    def delete(self, request, product_id, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        order, _ = Order.objects.get_or_create(user=request.user, status=Order.Status.BASKET)
+
+        quantity = serializer.data['quantity']
+        item = OrderItem.objects.filter(order=order, product_id=product_id).first()
+        if item:
+            new_quantity = item.quantity - quantity
+            if new_quantity <= 0:
+                item.delete()
+            else:
+                item.quantity = new_quantity
+                item.save()
+
+        order_items = OrderItem.objects.filter(order=order).all()
+
+        page = self.paginate_queryset(order_items)
+
+        serializer_order_item = OrderItemsOutSerializer(page)
+
+        return self.get_paginated_response(serializer_order_item.data)
+
+
+class CartItemsView(ListCreateAPIView, DestroyAPIView):
+    serializer_class = OrderItemsOutSerializer
+
+    def list(self, request, *args, **kwargs):
+        order = Order.objects.filter(user=request.user, status=Order.Status.BASKET).first()
+
+        if order:
+            order_items = OrderItem.objects.filter(order=order).all()
+        else:
+            order_items = OrderItem.objects.none()
+
+        page = self.paginate_queryset(order_items)
+        if page is not None:
+            out_serializer = self.get_serializer(page)
+            return self.get_paginated_response(out_serializer.data)
+
+        out_serializer = self.get_serializer(order_items)
+        return Response(out_serializer.data)
+
+    def create(self, request, *args, **kwargs):
+        serializer = CartInSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        order, _ = Order.objects.get_or_create(user=request.user, status=Order.Status.BASKET)
+
+        items = serializer.data['items']
+        for item_data in items:
+            product_id = item_data["product_id"]
+            quantity = item_data["quantity"]
+
+            item = OrderItem.objects.filter(order=order, product_id=product_id).first()
+            if quantity >= 0:
+                if not item:
+                    OrderItem.objects.create(order=order, product_id=product_id, quantity=quantity)
+                else:
+                    item.quantity += quantity
+                    item.save()
+
+        order_items = OrderItem.objects.filter(order=order).all()
+
+        page = self.paginate_queryset(order_items)
+        if page is not None:
+            out_serializer = self.get_serializer(page)
+            return self.get_paginated_response(out_serializer.data)
+
+        out_serializer = self.get_serializer(order_items)
+        return Response(out_serializer.data)
+
+
+    def delete(self, request, *args, **kwargs):
+        serializer = CartInSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        order, _ = Order.objects.get_or_create(user=request.user, status=Order.Status.BASKET)
+
+        items = serializer.data['items']
+        for item_data in items:
+            product_id = item_data["product_id"]
+            quantity = item_data["quantity"]
+
+            item = OrderItem.objects.filter(order=order, product_id=product_id).first()
+            if item:
+                new_quantity = item.quantity - quantity
+                if new_quantity <= 0:
+                    item.delete()
+                else:
+                    item.quantity = new_quantity
+                    item.save()
+
+        order_items = OrderItem.objects.filter(order=order).all()
+
+        page = self.paginate_queryset(order_items)
+        if page is not None:
+            out_serializer = self.get_serializer(page)
+            return self.get_paginated_response(out_serializer.data)
+
+        out_serializer = self.get_serializer(order_items)
+        return Response(out_serializer.data)
+
                 {
                     'status': False,
                     'message': ""
