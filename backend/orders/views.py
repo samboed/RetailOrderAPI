@@ -22,7 +22,6 @@ class PriceListUpdateCSV(APIView):
     parser_classes = [MultiPartParser]
 
     def post(self, request, *args, **kwargs):
-        if not request.user.is_authenticated:
         if not request.user.shop:
             return JsonResponse({'status': False, 'message': 'Only for sellers'}, status=403)
 
@@ -101,6 +100,16 @@ class PriceListUpdateCSV(APIView):
             return JsonResponse({'status': False, 'errors': error_details})
 
         return JsonResponse({'status': True})
+
+
+class ProductListView(ListAPIView):
+    queryset = Product.objects.all()
+    serializer_class = CatalogSerializer
+
+
+class ProductRetrieveView(RetrieveAPIView):
+    queryset = Product.objects.all()
+    serializer_class = CatalogSerializer
 
             return JsonResponse(
                 {
