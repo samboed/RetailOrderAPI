@@ -111,7 +111,69 @@ class ProductRetrieveView(RetrieveAPIView):
     queryset = Product.objects.all()
     serializer_class = CatalogSerializer
 
+
+class ShopView(CreateAPIView, RetrieveUpdateAPIView):
+    queryset = Shop.objects.all()
+    serializer_class = ShopSerializer
+
+    def get_object(self):
+        shop = self.request.user.shop
+        if not shop:
+            raise NotFound({'message': 'Not found shop'})
+
+        return shop
+
+    def retrieve(self, request, *args, **kwargs):
+        shop = self.get_object()
+
+        serializer = self.get_serializer(shop)
+
+        return JsonResponse(
+            {'data': serializer.data}
+        )
+
+    def create(self, request, *args, **kwargs):
+        if request.user.shop:
             return JsonResponse(
+                {'message': f'Shop is exist'}, status=400
+            )
+
+        serializer = ShopSerializer(data=request.data)
+
+        if not serializer.is_valid():
+            return JsonResponse(
+                {'message': f'{serializer.errors}'}, status=409
+            )
+
+        valid_data = serializer.validated_data
+
+        shop = serializer.create(valid_data)
+
+        request.user.shop = shop
+        request.user.save()
+
+        return JsonResponse(
+            {'data': serializer.data}
+        )
+
+    def update(self, request, *args, **kwargs):
+        shop = Shop.objects.get(id=request.user.shop.id)
+        serializer = ShopSerializer(shop, data=request.data, partial=True)
+
+        if not serializer.is_valid(raise_exception=False):
+            return JsonResponse(
+                {'message': f'{serializer.errors}'}, status=409
+            )
+
+        return JsonResponse(
+            {'data': serializer.data}
+        )
+
+
+class ShopListView(ListAPIView):
+    queryset = Shop.objects.all()
+    serializer_class = ShopSerializer
+
                 {
                     'status': False,
                     'message': ""
