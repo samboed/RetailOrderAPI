@@ -9,6 +9,9 @@ class CSVFileImportSerializer(serializers.Serializer):
 
 
 class ProductInfoImportCSVSerializer(serializers.Serializer):
+    sku = serializers.CharField(
+        max_length=64
+    )
     category = serializers.CharField(
         max_length=60,
     )
