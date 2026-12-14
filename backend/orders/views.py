@@ -1,7 +1,6 @@
 import openpyxl
 
 from django.db import transaction
-from django.http import JsonResponse
 from rest_framework.exceptions import NotFound
 from rest_framework.generics import (
     ListAPIView, RetrieveUpdateAPIView,
@@ -23,18 +22,18 @@ class PriceListUpdateCSV(APIView):
 
     def post(self, request, *args, **kwargs):
         if not request.user.shop:
-            return JsonResponse({'status': False, 'message': 'Only for sellers'}, status=403)
+            return Response({'status': False, 'message': 'Only for sellers'}, status=403)
 
         xlsx_file = request.FILES.get('file')
         if not xlsx_file:
-            return JsonResponse({'status': False, 'message': 'No file'}, status=400)
+            return Response({'status': False, 'message': 'No file'}, status=400)
 
         if not xlsx_file.name.endswith('.xlsx'):
-            return JsonResponse({'status': False, 'message': 'Incorrect format'}, status=400)
+            return Response({'status': False, 'message': 'Incorrect format'}, status=400)
 
         workbook = openpyxl.load_workbook(filename=xlsx_file, data_only=True)
 
-        base_fields = {'name', 'model', 'price_opt', 'price_rrc', 'quantity'}
+        base_fields = {'sku', 'name', 'model', 'price_opt', 'price_rrc', 'quantity'}
 
         error_details = []
         for sheet_name in workbook.sheetnames:
@@ -86,20 +85,23 @@ class PriceListUpdateCSV(APIView):
 
                         product_info.parameters.set(parameter_ids)
 
-                        product, _ = Product.objects.get_or_create(
-                            name=valid_data['name'],
-                            category=category,
+                        product, _ = Product.objects.update_or_create(
                             shop=request.user.shop,
-                            product_info=product_info
+                            sku=valid_data['sku'],
+                            defaults={
+                                'name': valid_data['name'],
+                                'category': category,
+                                'product_info': product_info
+                            }
                         )
 
             except ValueError as e:
                 error_details.append(str(e))
 
         if error_details:
-            return JsonResponse({'status': False, 'errors': error_details})
+            return Response({'status': False, 'errors': error_details})
 
-        return JsonResponse({'status': True})
+        return Response({'status': True})
 
 
 class ProductListView(ListAPIView):
@@ -128,20 +130,20 @@ class ShopView(CreateAPIView, RetrieveUpdateAPIView):
 
         serializer = self.get_serializer(shop)
 
-        return JsonResponse(
+        return Response(
             {'data': serializer.data}
         )
 
     def create(self, request, *args, **kwargs):
         if request.user.shop:
-            return JsonResponse(
+            return Response(
                 {'message': f'Shop is exist'}, status=400
             )
 
         serializer = ShopSerializer(data=request.data)
 
         if not serializer.is_valid():
-            return JsonResponse(
+            return Response(
                 {'message': f'{serializer.errors}'}, status=409
             )
 
@@ -152,7 +154,7 @@ class ShopView(CreateAPIView, RetrieveUpdateAPIView):
         request.user.shop = shop
         request.user.save()
 
-        return JsonResponse(
+        return Response(
             {'data': serializer.data}
         )
 
@@ -161,11 +163,11 @@ class ShopView(CreateAPIView, RetrieveUpdateAPIView):
         serializer = ShopSerializer(shop, data=request.data, partial=True)
 
         if not serializer.is_valid(raise_exception=False):
-            return JsonResponse(
+            return Response(
                 {'message': f'{serializer.errors}'}, status=409
             )
 
-        return JsonResponse(
+        return Response(
             {'data': serializer.data}
         )
 
