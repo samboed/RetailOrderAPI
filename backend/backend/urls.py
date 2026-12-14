@@ -17,7 +17,7 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 
-from orders.views import PriceListUpdateCSV, ProductListView, ShopView, ShopListView, ProductRetrieveView, \
+from orders.views import PriceListView, ProductListView, ShopView, ShopListView, ProductRetrieveView, \
     CartItemsView, CartItemView, OrdersView, OrderView
 
 API_V1_PREFIX = 'api/v1/'
@@ -32,6 +32,6 @@ urlpatterns = [
     path(f'{API_V1_PREFIX}cart/items/<int:product_id>', CartItemView.as_view()),
     path(f'{API_V1_PREFIX}orders/', OrdersView.as_view()),
     path(f'{API_V1_PREFIX}orders/<int:pk>', OrderView.as_view()),
-    path(f'{API_V1_PREFIX}seller/products/', PriceListUpdateCSV.as_view()),
+    path(f'{API_V1_PREFIX}seller/products/', PriceListView.as_view()),
     path(f'{API_V1_PREFIX}seller/shop/', ShopView.as_view())
 ]

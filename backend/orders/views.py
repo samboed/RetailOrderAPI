@@ -8,19 +8,22 @@ from rest_framework.generics import (
 )
 from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
-from rest_framework.views import APIView
 
 from .models import Category, Product, ProductInfo, ProductParameter, OrderItem, Order, UserAddress, UserContact
 from authentication.models import Shop
 from .serializers import ProductInfoImportCSVSerializer, CatalogSerializer, ShopSerializer, \
     OrderItemsOutSerializer, CartItemInChangeQuantitySerializer, OrderSerializer, \
-    OrderShortModelSerializer, OrderModelSerializer, CartInSerializer
+    OrderShortModelSerializer, OrderModelSerializer, CartInSerializer, SellerPriceListSerializer
 
 
-class PriceListUpdateCSV(APIView):
+class PriceListView(ListAPIView, CreateAPIView, DestroyAPIView):
+    serializer_class = SellerPriceListSerializer
     parser_classes = [MultiPartParser]
 
-    def post(self, request, *args, **kwargs):
+    def get_queryset(self):
+        return Product.objects.filter(shop=self.request.user.shop).all()
+
+    def create(self, request, *args, **kwargs):
         if not request.user.shop:
             return Response({'status': False, 'message': 'Only for sellers'}, status=403)
 

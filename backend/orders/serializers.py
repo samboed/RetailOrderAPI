@@ -69,6 +69,16 @@ class CatalogSerializer(serializers.ModelSerializer):
     category = CategorySerializer()
 
 
+class SellerPriceListSerializer(serializers.ModelSerializer):
+    product_info = ProductInfoSerializer()
+
+    class Meta:
+        model = Product
+        fields = ['id', 'sku', 'name', 'product_info', 'category']
+
+    category = CategorySerializer()
+
+
 class CartItemInChangeQuantitySerializer(serializers.Serializer):
     quantity = serializers.IntegerField(
         min_value=1,
