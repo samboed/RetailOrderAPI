@@ -78,6 +78,11 @@ class Product(models.Model):
         null=False,
         verbose_name='Name'
     )
+    sku = models.CharField(
+        max_length=64,
+        null=False,
+        verbose_name='Stock Keeping Unit'
+    )
     created_at = models.DateTimeField(
         null=False,
         auto_now_add=True,
@@ -107,6 +112,14 @@ class Product(models.Model):
         on_delete=models.CASCADE,
         verbose_name='Shop'
     )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['shop', 'sku'],
+                name='unique_shop_sku'
+            )
+        ]
 
     def __str__(self) -> str:
         return self.name
