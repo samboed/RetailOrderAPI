@@ -7,6 +7,7 @@ from rest_framework.exceptions import NotFound
 from rest_framework.filters import SearchFilter, OrderingFilter
 from rest_framework.generics import ListAPIView, CreateAPIView, DestroyAPIView, RetrieveUpdateAPIView
 from rest_framework.parsers import MultiPartParser
+from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 
 from orders.models.shop import Shop
@@ -108,7 +109,7 @@ class PriceListView(ListAPIView, CreateAPIView, DestroyAPIView):
         ...
 
 
-class ShopView(CreateAPIView, RetrieveUpdateAPIView):
+class ShopView(CreateAPIView, RetrieveUpdateAPIView, DestroyAPIView):
     queryset = Shop.objects.all()
     serializer_class = ShopSerializer
 
@@ -141,9 +142,7 @@ class ShopView(CreateAPIView, RetrieveUpdateAPIView):
                 {'message': f'{serializer.errors}'}, status=409
             )
 
-        valid_data = serializer.validated_data
-
-        shop = serializer.create(valid_data)
+        shop = serializer.save()
 
         request.user.shop = shop
         request.user.save()
@@ -161,9 +160,21 @@ class ShopView(CreateAPIView, RetrieveUpdateAPIView):
                 {'message': f'{serializer.errors}'}, status=409
             )
 
+        serializer.save()
+
         return Response(
             {'data': serializer.data}
         )
+
+    def destroy(self, request, *args, **kwargs):
+        shop = Shop.objects.get(id=request.user.shop.id)
+
+        serializer = ShopSerializer(shop)
+
+        if serializer.instance:
+            serializer.instance.delete()
+
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class ShopListView(ListAPIView):
