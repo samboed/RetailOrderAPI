@@ -11,21 +11,30 @@ from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 
 from orders.models.shop import Shop
-from orders.models import Product, Category, ProductInfo, ProductParameter
-from orders.serializers import SellerPriceListSerializer, ProductInfoImportCSVSerializer, ShopSerializer
+from orders.models import Product, Category, ProductInfo, ProductParameter, OrderItem, Order
+from orders.serializers import (
+    SellerPriceListSerializer,
+    ProductInfoImportCSVSerializer,
+    ShopSerializer, OrderOutSerializer
+)
+
+
+class IsSeller(BasePermission):
+    message = 'Only for sellers'
+
+    def has_permission(self, request, view):
+        return request.user and request.user.shop
 
 
 class PriceListView(ListAPIView, CreateAPIView, DestroyAPIView):
     serializer_class = SellerPriceListSerializer
     parser_classes = [MultiPartParser]
+    permission_classes = [IsSeller]
 
     def get_queryset(self):
-        return Product.objects.filter(shop=self.request.user.shop).all()
+        return Product.objects.filter(shop=self.request.user.shop)
 
     def create(self, request, *args, **kwargs):
-        if not request.user.shop:
-            return Response({'status': False, 'message': 'Only for sellers'}, status=403)
-
         xlsx_file = request.FILES.get('file')
         if not xlsx_file:
             return Response({'status': False, 'message': 'No file'}, status=400)
@@ -119,6 +128,14 @@ class ShopView(CreateAPIView, RetrieveUpdateAPIView, DestroyAPIView):
             raise NotFound({'message': 'Not found shop'})
 
         return shop
+
+    def get_permissions(self):
+        base_permissions = super().get_permissions()
+
+        if self.request.method == 'POST':
+            return base_permissions
+
+        return [*base_permissions, IsSeller()]
 
     def retrieve(self, request, *args, **kwargs):
         shop = self.get_object()
