@@ -64,7 +64,7 @@ class CartItemsView(ListCreateAPIView, DestroyAPIView):
         order = Order.objects.filter(user=request.user, status=Order.Status.BASKET).first()
 
         if order:
-            order_items = OrderItem.objects.filter(order=order).order_by('id').all()
+            order_items = OrderItem.objects.filter(order=order).order_by('product_id').all()
         else:
             order_items = OrderItem.objects.none()
 
