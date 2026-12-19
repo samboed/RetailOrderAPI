@@ -17,8 +17,11 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 
-from orders.views import PriceListView, ProductListView, ShopView, ShopListView, ProductRetrieveView, \
-    CartItemsView, CartItemView, OrdersView, OrderView
+from orders.views import (
+    PriceListView, ProductListView, ShopView, ShopListView,
+    ProductRetrieveView, CartItemsView, CartItemView,
+    OrdersView, OrderView
+)
 
 API_V1_PREFIX = 'api/v1/'
 
