@@ -64,8 +64,7 @@ class ProductFilter(django_filters.FilterSet):
 class ProductListView(ListAPIView):
     queryset = (
         Product.objects
-        .select_related('shop')
-        .select_related('category')
+        .select_related('shop', 'category')
         .order_by('id')
     )
     serializer_class = CatalogSerializer
@@ -75,5 +74,13 @@ class ProductListView(ListAPIView):
 
 
 class ProductRetrieveView(RetrieveAPIView):
-    queryset = Product.objects.all()
+    queryset = (
+        Product.objects
+        .filter(
+            shop__is_accepting_orders=True,
+            product_info__quantity__gt=0
+        )
+        .select_related('shop', 'category')
+        .distinct()
+    )
     serializer_class = CatalogSerializer
