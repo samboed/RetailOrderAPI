@@ -35,7 +35,7 @@ class ProductInfoImportCSVSerializer(serializers.Serializer):
 class ShopSerializer(serializers.ModelSerializer):
     class Meta:
         model = Shop
-        fields = ['name', 'url']
+        fields = ['name', 'url', 'is_accepting_orders']
 
 
 class ParameterSerializer(serializers.ModelSerializer):
