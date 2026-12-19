@@ -1,7 +1,7 @@
 from rest_framework.generics import CreateAPIView, DestroyAPIView, ListCreateAPIView
 from rest_framework.response import Response
 
-from orders.models import OrderItem, Order
+from orders.models import OrderItem, Order, Product
 from orders.serializers import CartItemInChangeQuantitySerializer, OrderItemsOutSerializer, CartInSerializer
 
 
@@ -87,13 +87,21 @@ class CartItemsView(ListCreateAPIView, DestroyAPIView):
             product_id = item_data["product_id"]
             quantity = item_data["quantity"]
 
-            item = OrderItem.objects.filter(order=order, product_id=product_id).first()
             if quantity >= 0:
-                if not item:
-                    OrderItem.objects.create(order=order, product_id=product_id, quantity=quantity)
-                else:
-                    item.quantity += quantity
-                    item.save()
+                product = (
+                    Product.objects
+                    .select_related('shop', 'product_info')
+                    .filter(id=product_id).first()
+                )
+                if (product and
+                        product.product_info.quantity > 0 and
+                        product.shop.is_accepting_orders):
+                    order_item, created = OrderItem.objects.get_or_create(
+                        order=order, product=product, quantity=quantity)
+
+                    if not created:
+                        order_item.quantity += quantity
+                        order_item.save()
 
         order_items = OrderItem.objects.filter(order=order).all()
 

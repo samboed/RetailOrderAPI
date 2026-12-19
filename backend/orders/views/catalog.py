@@ -31,7 +31,10 @@ class ProductFilter(django_filters.FilterSet):
         queryset = super().filter_queryset(queryset)
         data = self.form.cleaned_data
 
-        conditions = {'product_info__quantity__gt': 0}
+        conditions = {
+            'shop__is_accepting_orders': True,
+            'product_info__quantity__gt': 0
+        }
 
         category_name = data.get('category')
         if category_name:

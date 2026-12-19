@@ -1,4 +1,6 @@
+from django.db import transaction
 from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import status
 from rest_framework.filters import OrderingFilter
 from rest_framework.generics import RetrieveAPIView, DestroyAPIView, ListAPIView, CreateAPIView
 from rest_framework.response import Response
@@ -28,45 +30,70 @@ class OrdersView(ListAPIView, CreateAPIView):
         in_serializer = OrderInSerializer(data=request.data)
         in_serializer.is_valid(raise_exception=True)
 
-        order, _ = Order.objects.get_or_create(user=request.user, status=Order.Status.BASKET)
+        with transaction.atomic():
+            order, _ = Order.objects.get_or_create(user=request.user, status=Order.Status.BASKET)
 
-        have_items = OrderItem.objects.filter(order=order).exists()
-        if have_items:
-            address_data = in_serializer.data['address']
-
-            address = UserAddress.objects.create(
-                country=address_data.get('country'),
-                region=address_data.get('region'),
-                city=address_data.get('city'),
-                street=address_data.get('street'),
-                house=address_data.get('house'),
-                structure=address_data.get('structure'),
-                building=address_data.get('building'),
-                apartment=address_data.get('apartment'),
-                postal_code=address_data.get('postal_code'),
-                user=request.user
+            order_items = (
+                OrderItem.objects
+                .select_related('product__shop', 'product__product_info')
+                .filter(order=order)
             )
 
-            contact_data = in_serializer.data['contact']
-            contact = UserContact.objects.create(
-                phone=contact_data.get('phone'),
-                email=contact_data.get('email'),
-                user=request.user
-            )
+            if order_items:
+                error_product_ids= []
 
-            order.address = address
-            order.contact = contact
-            order.status = Order.Status.PENDING
-            order.save()
-        else:
-            return Response(
-                {
-                    "status": False,
-                    "message": 'Cart is empty'
-                }
-            )
+                for order_item in order_items:
+                    if (order_item.product.shop.is_accepting_orders is False or
+                        order_item.product.product_info.quantity < order_item.quantity):
+                        error_product_ids.append(order_item.product.id)
 
-        out_serializer = OrderOutSerializer(order)
+                if error_product_ids:
+                    OrderItem.objects.filter(order=order, product_id__in=error_product_ids).delete()
+                    return Response({
+                        'status': False,
+                        'message': f'Products with ids -{error_product_ids} cannot be ordered '
+                                   f'and have been removed from your cart'
+                    }, status=status.HTTP_400_BAD_REQUEST)
+
+                for order_item in order_items:
+                    order_item.product.product_info.quantity -= order_item.quantity
+                    order_item.save()
+
+                address_data = in_serializer.validated_data['address']
+
+                address = UserAddress.objects.create(
+                    country=address_data.get('country'),
+                    region=address_data.get('region'),
+                    city=address_data.get('city'),
+                    street=address_data.get('street'),
+                    house=address_data.get('house'),
+                    structure=address_data.get('structure'),
+                    building=address_data.get('building'),
+                    apartment=address_data.get('apartment'),
+                    postal_code=address_data.get('postal_code'),
+                    user=request.user
+                )
+
+                contact_data = in_serializer.validated_data['contact']
+                contact = UserContact.objects.create(
+                    phone=contact_data.get('phone'),
+                    email=contact_data.get('email'),
+                    user=request.user
+                )
+
+                order.address = address
+                order.contact = contact
+                order.status = Order.Status.PENDING
+                order.save()
+            else:
+                return Response(
+                    {
+                        "status": False,
+                        "message": 'Cart is empty'
+                    }
+                )
+
+            out_serializer = OrderOutSerializer(order)
 
         return Response(
             {
