@@ -17,6 +17,7 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 
+from orders.admin import seller_admin_site
 from orders.views import (
     PriceListView, ProductListView, ShopView, ShopListView,
     ProductRetrieveView, CartItemsView, CartItemView,
@@ -37,4 +38,5 @@ urlpatterns = [
     path(f'{API_V1_PREFIX}orders/<int:pk>', OrderView.as_view()),
     path(f'{API_V1_PREFIX}seller/products/', PriceListView.as_view()),
     path(f'{API_V1_PREFIX}seller/shop/', ShopView.as_view())
+    path(f'{API_V1_PREFIX}seller/admin/', seller_admin_site.urls)
 ]
