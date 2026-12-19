@@ -6,7 +6,7 @@ from rest_framework.generics import ListAPIView, CreateAPIView, DestroyAPIView, 
 from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 
-from authentication.models import Shop
+from orders.models.shop import Shop
 from orders.models import Product, Category, ProductInfo, ProductParameter
 from orders.serializers import SellerPriceListSerializer, ProductInfoImportCSVSerializer, ShopSerializer
 

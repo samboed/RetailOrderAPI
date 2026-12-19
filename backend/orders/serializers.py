@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from .models import Product, Category, ProductInfo, ProductParameter, Order, OrderItem, UserAddress, UserContact
-from authentication.models import Shop
+from .models.shop import Shop
 
 
 class CSVFileImportSerializer(serializers.Serializer):

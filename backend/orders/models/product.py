@@ -1,6 +1,6 @@
 from django.db import models
 
-from authentication.models import Shop
+from orders.models.shop import Shop
 
 
 class Category(models.Model):

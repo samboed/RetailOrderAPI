@@ -1,6 +1,6 @@
 from django.db import models
 
-from authentication.models import User
+from backend import settings
 from .product import Product
 
 
@@ -60,7 +60,7 @@ class UserAddress(models.Model):
     )
 
     user = models.ForeignKey(
-        User,
+        settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name='addresses',
         verbose_name='User'
@@ -92,7 +92,7 @@ class UserContact(models.Model):
     )
 
     user = models.ForeignKey(
-        User,
+        settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name='contacts',
         verbose_name='User'
@@ -130,7 +130,7 @@ class Order(models.Model):
     )
 
     user = models.ForeignKey(
-        User,
+        settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name='orders',
         verbose_name='User'
@@ -177,3 +177,6 @@ class OrderItem(models.Model):
         related_name='order_items',
         verbose_name='Product'
     )
+
+
+

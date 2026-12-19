@@ -4,6 +4,8 @@ from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.db import models
 
+from orders.models import Shop
+
 
 class CustomUserManager(UserManager, BaseUserManager):
     use_in_migrations = True
@@ -74,22 +76,6 @@ class CustomUserManager(UserManager, BaseUserManager):
         return await self._acreate_user(email, password, **extra_fields)
 
     acreate_superuser.alters_data = True
-
-
-class Shop(models.Model):
-    name = models.CharField(
-        max_length=100,
-        null=False,
-        verbose_name='Name'
-    )
-    url = models.URLField(
-        null=True,
-        unique=True,
-        verbose_name='URL'
-    )
-
-    def __str__(self) -> str:
-        return self.name
 
 
 class User(AbstractUser):
