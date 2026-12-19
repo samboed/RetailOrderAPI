@@ -4,31 +4,28 @@ from rest_framework.generics import RetrieveAPIView, DestroyAPIView, ListAPIView
 from rest_framework.response import Response
 
 from orders.models import Order, OrderItem, UserAddress, UserContact
-from orders.serializers import OrderModelSerializer, OrderSerializer, OrderShortModelSerializer
+from orders.serializers import OrderOutSerializer, OrderInSerializer, OrderShortOutSerializer
 
 
 class OrderView(RetrieveAPIView, DestroyAPIView):
     queryset = Order.objects.all()
-    serializer_class = OrderModelSerializer
+    serializer_class = OrderOutSerializer
 
 
 class OrdersView(ListAPIView, CreateAPIView):
-    serializer_class = OrderSerializer
+    serializer_class = OrderShortOutSerializer
     filter_backends = (DjangoFilterBackend, OrderingFilter, )
-    filterset_class = ('status', )
+    filterset_fields = ('status', )
     ordering_fields = ('created_at', 'updated_at', )
+    ordering = ('-created_at', )
 
-    def list(self, request, *args, **kwargs):
-        orders = Order.objects.filter(user=request.user).exclude(status=Order.Status.BASKET).all()
-
-        serializer = OrderShortModelSerializer(orders, many=True)
-
-        self.paginate_queryset(orders)
-
-        return self.get_paginated_response(serializer.data)
+    def get_queryset(self):
+        return Order.objects.filter(
+            user=self.request.user
+        ).exclude(status=Order.Status.BASKET)
 
     def create(self, request, *args, **kwargs):
-        in_serializer = self.get_serializer(data=request.data)
+        in_serializer = OrderInSerializer(data=request.data)
         in_serializer.is_valid(raise_exception=True)
 
         order, _ = Order.objects.get_or_create(user=request.user, status=Order.Status.BASKET)
@@ -69,7 +66,7 @@ class OrdersView(ListAPIView, CreateAPIView):
                 }
             )
 
-        out_serializer = OrderModelSerializer(order)
+        out_serializer = OrderOutSerializer(order)
 
         return Response(
             {
