@@ -76,7 +76,7 @@ class UserAddress(models.Model):
             for part in self.ADDRESS_FIELDS
             if (val := getattr(self, part))
         ]
-        return ','.join(parts)
+        return ', '.join(parts)
 
 
 class UserContact(models.Model):
@@ -97,6 +97,9 @@ class UserContact(models.Model):
         related_name='contacts',
         verbose_name='User'
     )
+
+    def __str__(self):
+        return f'phone number: {self.phone} | e-mail: {self.email}'
 
 
 class Order(models.Model):
@@ -150,9 +153,6 @@ class Order(models.Model):
         verbose_name='User Address'
     )
 
-    def __str__(self) -> str:
-        return str(self.created_at)
-
 
 class OrderItem(models.Model):
     pk = models.CompositePrimaryKey(
@@ -177,6 +177,9 @@ class OrderItem(models.Model):
         related_name='order_items',
         verbose_name='Product'
     )
+
+    def __str__(self):
+        return self.product.__str__()
 
 
 
