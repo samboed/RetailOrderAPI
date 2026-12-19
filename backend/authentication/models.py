@@ -96,7 +96,7 @@ class User(AbstractUser):
     shop = models.ForeignKey(
         Shop,
         null=True,
-        on_delete=models.CASCADE,
+        on_delete=models.DO_NOTHING,
         related_name='shops',
         verbose_name='Seller'
     )
