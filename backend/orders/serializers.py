@@ -153,12 +153,12 @@ class UserContactSerializer(serializers.ModelSerializer):
         exclude = ('user', )
 
 
-class OrderSerializer(serializers.Serializer):
+class OrderInSerializer(serializers.Serializer):
     address = UserAddressSerializer()
     contact = UserContactSerializer()
 
 
-class OrderShortModelSerializer(serializers.ModelSerializer):
+class OrderShortOutSerializer(serializers.ModelSerializer):
     class Meta:
         model = Order
         fields = ('id', 'status', 'created_at', 'address', 'contact', )
@@ -167,7 +167,7 @@ class OrderShortModelSerializer(serializers.ModelSerializer):
     contact = UserContactSerializer()
 
 
-class OrderModelSerializer(serializers.ModelSerializer):
+class OrderOutSerializer(serializers.ModelSerializer):
     class Meta:
         model = Order
         fields = ('id', 'status', 'created_at', 'address',
