@@ -1,5 +1,8 @@
 import openpyxl
 from django.db import transaction
+from django.db.models import Prefetch
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import status
 from rest_framework.exceptions import NotFound
 from rest_framework.filters import SearchFilter, OrderingFilter
 from rest_framework.generics import ListAPIView, CreateAPIView, DestroyAPIView, RetrieveUpdateAPIView
@@ -169,3 +172,27 @@ class ShopListView(ListAPIView):
     filter_backends = [SearchFilter, OrderingFilter]
     search_fields = ('name', )
     ordering_fields = ('name', )
+
+
+class OrderListView(ListAPIView):
+    serializer_class = OrderOutSerializer
+    filter_backends = (DjangoFilterBackend, OrderingFilter,)
+    filterset_fields = ('status',)
+    ordering_fields = ('created_at', 'updated_at',)
+    ordering = ('-created_at',)
+
+    def get_queryset(self):
+        shop = self.request.user.shop
+
+        order_items_queryset = (
+            OrderItem.objects.
+            select_related('product').
+            filter(product__shop=shop)
+        )
+
+        return (
+            Order.objects
+            .filter(id__in=order_items_queryset.values('order_id'))
+            .prefetch_related(Prefetch("order_items", queryset=order_items_queryset))
+            .exclude(status=Order.Status.BASKET)
+        )

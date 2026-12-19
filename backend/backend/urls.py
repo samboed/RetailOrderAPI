@@ -21,7 +21,7 @@ from orders.admin import seller_admin_site
 from orders.views import (
     PriceListView, ProductListView, ShopView, ShopListView,
     ProductRetrieveView, CartItemsView, CartItemView,
-    OrdersView, OrderView
+    OrdersView, OrderView, OrderListView
 )
 
 API_V1_PREFIX = 'api/v1/'
@@ -38,5 +38,7 @@ urlpatterns = [
     path(f'{API_V1_PREFIX}orders/<int:pk>', OrderView.as_view()),
     path(f'{API_V1_PREFIX}seller/products/', PriceListView.as_view()),
     path(f'{API_V1_PREFIX}seller/shop/', ShopView.as_view())
+    path(f'{API_V1_PREFIX}seller/orders/', OrderListView.as_view()),
+    path(f'{API_V1_PREFIX}seller/shop/', ShopView.as_view()),
     path(f'{API_V1_PREFIX}seller/admin/', seller_admin_site.urls)
 ]
