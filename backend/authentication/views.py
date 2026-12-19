@@ -77,8 +77,8 @@ class LoginView(GenericAPIView):
         email = validated_data.get('email')
         password = validated_data.get('password')
 
-        user = User.objects.filter(email=email).get()
-        if not user and not user.check_password(password):
+        user = User.objects.filter(email=email).first()
+        if not user or not user.check_password(password):
             return Response(status=401)
 
         if not user.email_verified:
