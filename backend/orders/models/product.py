@@ -98,6 +98,7 @@ class Product(models.Model):
         ProductInfo,
         null=False,
         on_delete=models.CASCADE,
+        related_name='product',
         verbose_name='Product'
     )
     category = models.ForeignKey(
@@ -122,4 +123,4 @@ class Product(models.Model):
         ]
 
     def __str__(self) -> str:
-        return self.name
+        return ''
