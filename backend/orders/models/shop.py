@@ -12,6 +12,11 @@ class Shop(models.Model):
         unique=True,
         verbose_name='URL'
     )
+    is_accepting_orders = models.BooleanField(
+        null=False,
+        default=True,
+        verbose_name='Accepting Orders'
+    )
 
     def __str__(self) -> str:
         return self.name
