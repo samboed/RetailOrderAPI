@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib import admin
 from django.contrib.admin.forms import AdminAuthenticationForm
+from django.core.mail import send_mail
 
 from .models import Order, OrderItem
 
@@ -125,3 +126,22 @@ class OrderAdmin(admin.ModelAdmin):
         if request.method == 'POST':
             return []
         return super().get_formsets_with_inlines(request, obj)
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+
+        if change and 'status' in form.changed_data:
+            order_id = obj.id
+            new_status = obj.status
+
+            subject = f"Your order № {order_id} has changed status to {new_status!r}"
+            message = (f"{obj.user.first_name.capitalize()}, "
+                       f"your order № {order_id} has changed status to {new_status!r}")
+
+            send_mail(
+                subject=subject,
+                message=message,
+                from_email=None,
+                recipient_list=[obj.user.email],
+                fail_silently=False
+            )

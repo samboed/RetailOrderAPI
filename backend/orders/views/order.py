@@ -1,3 +1,4 @@
+from django.core.mail import send_mail
 from django.db import transaction
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import status
@@ -35,7 +36,11 @@ class OrdersView(ListAPIView, CreateAPIView):
 
             order_items = (
                 OrderItem.objects
-                .select_related('product__shop', 'product__product_info')
+                .select_related(
+                    'product__shop',
+                    'product__product_info',
+                    'product__shop__user'
+                )
                 .filter(order=order)
             )
 
@@ -94,6 +99,26 @@ class OrdersView(ListAPIView, CreateAPIView):
                 )
 
             out_serializer = OrderOutSerializer(order)
+
+        shop_name = order_items[0].product.shop.name
+        shop_email = order_items[0].product.shop.user.email
+        order_id = order.id
+
+        send_mail(
+            subject=f"New order № {order_id}",
+            message=f"New order № {order_id}, client is waiting for a response",
+            from_email=None,
+            recipient_list=[shop_email],
+            fail_silently=False
+        )
+
+        send_mail(
+            subject=f"Your order № {order_id} was accepted",
+            message=f"{request.user.first_name}, waiting for a response from the {shop_name!r} regarding order № {order_id}",
+            from_email=None,
+            recipient_list=[request.user.email],
+            fail_silently=False
+        )
 
         return Response(
             {
