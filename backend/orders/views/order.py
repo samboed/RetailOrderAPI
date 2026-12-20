@@ -1,4 +1,3 @@
-from django.core.mail import send_mail
 from django.db import transaction
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import status
@@ -8,6 +7,7 @@ from rest_framework.response import Response
 
 from orders.models import Order, OrderItem, UserAddress, UserContact
 from orders.serializers import OrderOutSerializer, OrderInSerializer, OrderShortOutSerializer
+from orders.tasks import send_email
 
 
 class OrderView(RetrieveAPIView, DestroyAPIView):
@@ -100,25 +100,20 @@ class OrdersView(ListAPIView, CreateAPIView):
 
             out_serializer = OrderOutSerializer(order)
 
-        shop_name = order_items[0].product.shop.name
-        shop_email = order_items[0].product.shop.user.email
         order_id = order.id
 
-        send_mail(
-            subject=f"New order № {order_id}",
-            message=f"New order № {order_id}, client is waiting for a response",
-            from_email=None,
-            recipient_list=[shop_email],
-            fail_silently=False
-        )
+        seller_email = order_items[0].product.shop.user.email
+        seller_mail_subject = f"New order № {order_id}"
+        seller_mail_message = f"New order № {order_id}, client is waiting for a response"
+        send_email.delay(seller_email, seller_mail_subject, seller_mail_message)
 
-        send_mail(
-            subject=f"Your order № {order_id} was accepted",
-            message=f"{request.user.first_name}, waiting for a response from the {shop_name!r} regarding order № {order_id}",
-            from_email=None,
-            recipient_list=[request.user.email],
-            fail_silently=False
-        )
+        shop_name = order_items[0].product.shop.name
+        client_email = request.user.email
+        client_first_name = request.user.first_name
+        client_mail_subject = f"Your order № {order_id} was accepted"
+        client_mail_message = (f"{client_first_name}, waiting for a response "
+                               f"from the {shop_name!r} regarding order № {order_id}")
+        send_email.delay(client_email, client_mail_subject, client_mail_message)
 
         return Response(
             {
