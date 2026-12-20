@@ -1,7 +1,6 @@
 from django.contrib.auth.tokens import default_token_generator
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.utils.encoding import force_bytes
-from django.core.mail import send_mail
 from django.urls import reverse
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.generics import GenericAPIView
@@ -12,6 +11,7 @@ from rest_framework.response import Response
 
 from .serializers import RegisterSerializer, LoginSerializer
 from .models import User
+from .tasks import send_registration_confirm_email
 
 
 class RegisterView(GenericAPIView):
@@ -34,13 +34,7 @@ class RegisterView(GenericAPIView):
             )
         )
 
-        send_mail(
-            subject="Confirm your email address",
-            message=f"Confirm your email address - {activation_link}",
-            from_email=None,
-            recipient_list=[user.email],
-            fail_silently=False
-        )
+        send_registration_confirm_email.delay(user.email, activation_link)
 
         return Response(status=200)
 
