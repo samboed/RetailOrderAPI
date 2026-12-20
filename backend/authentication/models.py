@@ -93,12 +93,12 @@ class User(AbstractUser):
 
     objects = CustomUserManager()
 
-    shop = models.ForeignKey(
+    shop = models.OneToOneField(
         Shop,
         null=True,
-        on_delete=models.DO_NOTHING,
-        related_name='shops',
-        verbose_name='Seller'
+        on_delete=models.SET_NULL,
+        related_name='user',
+        verbose_name='Seller shop'
     )
 
     USERNAME_FIELD = 'email'
