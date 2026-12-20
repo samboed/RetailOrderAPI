@@ -1,9 +1,9 @@
 from django import forms
 from django.contrib import admin
 from django.contrib.admin.forms import AdminAuthenticationForm
-from django.core.mail import send_mail
 
 from .models import Order, OrderItem
+from .tasks import send_email
 
 
 SELLER_AVAILABLE_CHANGING_STATUS_LIST = [
@@ -133,15 +133,11 @@ class OrderAdmin(admin.ModelAdmin):
         if change and 'status' in form.changed_data:
             order_id = obj.id
             new_status = obj.status
+            user_email = obj.user.email
+            user_first_name = obj.user.first_name.capitalize()
 
             subject = f"Your order № {order_id} has changed status to {new_status!r}"
-            message = (f"{obj.user.first_name.capitalize()}, "
-                       f"your order № {order_id} has changed status to {new_status!r}")
+            message = (f"{user_first_name}, your order № {order_id} has changed "
+                       f"status to {new_status!r}")
 
-            send_mail(
-                subject=subject,
-                message=message,
-                from_email=None,
-                recipient_list=[obj.user.email],
-                fail_silently=False
-            )
+            send_email.delay(user_email, subject, message)
