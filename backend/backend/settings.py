@@ -83,6 +83,11 @@ TEMPLATES = [
     },
 ]
 
+# Celery
+
+CELERY_BROKER_URL = os.getenv('CELERY_BROKER_URL')
+CELERY_BACKEND_URL = os.getenv('CELERY_BACKEND_URL')
+
 CELERYBEAT_SCHEDULE = {
     'deleting_unverified_user': {
         'task': 'authentication.tasks.delete_unverified_user',
