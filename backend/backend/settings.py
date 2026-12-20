@@ -9,10 +9,13 @@ https://docs.djangoproject.com/en/6.1/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
+import os
 
 from pathlib import Path
-
+from dotenv import load_dotenv
 from celery.schedules import crontab
+
+load_dotenv()
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -21,30 +24,38 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-@aythwh74em@*636+c-%h+x=)ppe43bt^o77b_q_ad&&y75kyi'
+SECRET_KEY = os.getenv('APP_SECRET_KEY')
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv('APP_DEBUG') == 'True'
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = os.getenv('APP_ALLOWED_HOSTS', '').split(',')
 
 
 # Application definition
 
-INSTALLED_APPS = [
+DJANGO_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+]
+
+DRF_APPS = [
     'rest_framework',
     'rest_framework_json_api',
     'rest_framework.authtoken',
+]
+
+LOCAL_APPS = [
     'authentication',
     'orders'
 ]
+
+INSTALLED_APPS = DJANGO_APPS + DRF_APPS + LOCAL_APPS
+
+# Django Rest Framework
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
@@ -55,6 +66,8 @@ REST_FRAMEWORK = {
     ],
     'DEFAULT_PAGINATION_CLASS': 'orders.pagination.CustomPagination',
 }
+
+# Middleware and Routes
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -67,6 +80,8 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = 'backend.urls'
+
+WSGI_APPLICATION = 'backend.wsgi.application'
 
 TEMPLATES = [
     {
@@ -95,23 +110,22 @@ CELERYBEAT_SCHEDULE = {
     },
 }
 
-WSGI_APPLICATION = 'backend.wsgi.application'
-
-AUTH_USER_MODEL = "authentication.User"
-
 # Database
-# https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'ENGINE': os.getenv('APP_DB_ENGINE'),
+        'HOST': os.getenv('APP_DB_HOST'),
+        'PORT': os.getenv('APP_DB_PORT'),
+        'NAME': os.getenv('APP_DB_NAME'),
+        'USER': os.getenv('APP_DB_USER'),
+        'PASSWORD': os.getenv('APP_DB_PASSWORD'),
     }
 }
 
 
-# Password validation
-# https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
+# Authorization and password validation
+AUTH_USER_MODEL = "authentication.User"
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -142,13 +156,11 @@ USE_TZ = True
 
 
 # Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
 
 
 # Email
-# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
 MAILERS = {
     'default': {
