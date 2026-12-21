@@ -69,33 +69,43 @@ def confirm_email(request, uidb64: str, token: str):
     return Response(status=200)
 
 
-class LoginView(GenericAPIView):
-    serializer_class = LoginSerializer
+class LoginView(APIView):
     permission_classes = [AllowAny]
 
-    def post(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
+    def post(self, request: Request, *args, **kwargs):
+        serializer = LoginSerializer(data=request.data)
 
         serializer.is_valid(raise_exception=True)
 
         validated_data = serializer.validated_data
 
-        email = validated_data.get('email')
-        password = validated_data.get('password')
-
-        user = User.objects.filter(email=email).first()
-        if not user or not user.check_password(password):
-            return Response(status=401)
+        user = authenticate(request, **validated_data)
+        if not user:
+            return Response(
+                {
+                    'detail': 'Email or password is incorrect.'
+                },
+                status=status.HTTP_401_UNAUTHORIZED
+            )
 
         if not user.email_verified:
             return Response(
-                {"message": "Account is not activated"},
-                status=401
+                {
+                    "detail": "Email address is not verified."
+                },
+                status=status.HTTP_403_FORBIDDEN
             )
 
         token, _ = Token.objects.get_or_create(user=user)
 
-        return Response({'token': token.key}, status=200)
+        return Response(
+            {
+                'user_id': user.id,
+                'email': user.email,
+                'token': token.key
+            },
+            status=status.HTTP_200_OK
+        )
 
 
 class LogoutView(APIView):
@@ -103,7 +113,6 @@ class LogoutView(APIView):
     def post(self, request, *args, **kwargs):
         request.user.auth_token.delete()
 
-        return Response(status=200)
         return Response(
             {
                 'detail': 'Successfully logged out.'
