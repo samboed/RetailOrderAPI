@@ -25,28 +25,51 @@ from .models import User
 from backend.tasks import send_email
 
 
+def create_token_link(request: Request, user: User, view_name: str) -> str:
+    uid = urlsafe_base64_encode(force_bytes(user.id))
+    token = default_token_generator.make_token(user)
 
-class RegisterView(GenericAPIView):
-    serializer_class = RegisterSerializer
+    return request.build_absolute_uri(
+        reverse(
+            view_name,
+            kwargs={'uidb64': uid, 'token': token}
+        )
+    )
+
+
+def validate_user_password(password: str, user: User | None = None):
+    try:
+        validate_password(password, user)
+    except ValidationError as ex:
+        raise PasswordValidationError({'password': list(ex.messages)})
+
+
+class RegisterView(APIView):
     permission_classes = [AllowAny]
 
-    def post(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
-
+    def post(self, request: Request, *args, **kwargs):
+        serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        user = serializer.create(**serializer.validated_data)
-        uid = urlsafe_base64_encode(force_bytes(user.id))
-        confirm_token = default_token_generator.make_token(user)
+        validate_user_password(serializer.validated_data['password'])
 
-        activation_link = request.build_absolute_uri(
-            reverse(
-                'verify-email',
-                kwargs={'uidb64': uid, 'token': confirm_token}
-            )
+        user = serializer.save()
+
+        verify_link = create_token_link(request, user, view_name='verify-email')
+
+        subject = "Confirm your email address"
+        message = f"Confirm your email address - {verify_link}"
+        send_email.delay(user.email, subject, message)
+
+        return Response(
+            {
+                'id': user.id,
+                'email': user.email,
+                'detail': 'Account created. Please check your email to confirm your address.'
+            },
+            status=status.HTTP_201_CREATED
         )
 
-        send_registration_confirm_email.delay(user.email, activation_link)
 
         return Response(status=200)
 
