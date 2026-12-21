@@ -71,25 +71,39 @@ class RegisterView(APIView):
         )
 
 
-        return Response(status=200)
+class ConfirmEmailView(APIView):
+    permission_classes = [AllowAny]
 
+    def post(self, request: Request, uidb64: str, token: str, *args, **kwargs):
+        try:
+            user_id = uuid.UUID(force_str(urlsafe_base64_decode(uidb64)))
+        except (TypeError, ValueError, UnicodeDecodeError):
+            raise InvalidTokenError()
 
-@api_view(['GET'])
-@permission_classes([AllowAny])
-def confirm_email(request, uidb64: str, token: str):
-    user_id = urlsafe_base64_decode(uidb64)
+        user = User.objects.filter(id=user_id).first()
+        if not user:
+            raise InvalidTokenError()
 
-    user = User.objects.get(id=user_id)
-    if not user:
-        return Response(status=400)
+        if user.email_verified:
+            return Response(
+                {
+                    'detail': 'Email is already verified.'
+                },
+                status=status.HTTP_200_OK
+            )
 
-    if not default_token_generator.check_token(user, token):
-        return Response(status=400)
+        if not default_token_generator.check_token(user, token):
+            raise InvalidTokenError()
 
-    user.email_verified = True
-    user.save()
+        user.email_verified = True
+        user.save()
 
-    return Response(status=200)
+        return Response(
+            {
+                'detail': 'Email successfully verified.'
+            },
+            status=status.HTTP_200_OK
+        )
 
 
 class LoginView(APIView):

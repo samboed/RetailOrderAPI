@@ -2,10 +2,18 @@ from django.urls import path
 
 from .views import RegisterView, confirm_email, LoginView, LogoutView
 
+from .views import (
+    RegisterView,
+    ConfirmEmailView,
+    LoginView,
+    LogoutView,
+    AccountRecoveryView,
+    ChangePasswordView
+)
 
 urlpatterns = [
     path('register/', RegisterView.as_view(), name='register'),
-    path('verify-email/<str:uidb64>/<str:token>', confirm_email, name='verify-email'),
+    path('verify-email/<str:uidb64>/<str:token>', ConfirmEmailView.as_view(), name='verify-email'),
     path('login/', LoginView.as_view(), name='login'),
     path('logout/', LogoutView.as_view(), name='logout')
 ]
