@@ -48,6 +48,7 @@ services:
     command: "celery -A backend worker --loglevel=INFO"
     networks:
       - backend
+      - db
     env_file:
       - .env
     healthcheck:
@@ -69,6 +70,7 @@ services:
     command: "celery -A backend beat --loglevel=INFO"
     networks:
       - backend
+      - db
     env_file:
       - .env
     healthcheck:
