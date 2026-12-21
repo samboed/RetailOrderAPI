@@ -3,8 +3,7 @@ from django.contrib import admin
 from django.contrib.admin.forms import AdminAuthenticationForm
 
 from .models import Order, OrderItem
-from .tasks import send_email
-
+from backend.tasks import send_email
 
 SELLER_AVAILABLE_CHANGING_STATUS_LIST = [
     status
