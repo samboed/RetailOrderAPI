@@ -7,7 +7,7 @@ from rest_framework.response import Response
 
 from orders.models import Order, OrderItem, UserAddress, UserContact
 from orders.serializers import OrderOutSerializer, OrderInSerializer, OrderShortOutSerializer
-from orders.tasks import send_email
+from backend.tasks import send_email
 
 
 class OrderView(RetrieveAPIView, DestroyAPIView):

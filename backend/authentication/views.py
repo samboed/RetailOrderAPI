@@ -1,17 +1,29 @@
+import uuid
+
+from django.contrib.auth import authenticate
+from django.contrib.auth.password_validation import validate_password, password_changed
 from django.contrib.auth.tokens import default_token_generator
+from django.core.exceptions import ValidationError
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
-from django.utils.encoding import force_bytes
+from django.utils.encoding import force_bytes, force_str
 from django.urls import reverse
-from rest_framework.decorators import api_view, permission_classes
-from rest_framework.generics import GenericAPIView
+from rest_framework import status
 from rest_framework.permissions import AllowAny
+from rest_framework.request import Request
 from rest_framework.views import APIView
 from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 
-from .serializers import RegisterSerializer, LoginSerializer
+from .exceptions import InvalidTokenError, PasswordValidationError
+from .serializers import (
+    RegisterSerializer,
+    LoginSerializer,
+    AccountRecoverySerializer,
+    ChangePasswordSerializer
+)
 from .models import User
-from .tasks import send_registration_confirm_email
+from backend.tasks import send_email
+
 
 
 class RegisterView(GenericAPIView):
@@ -87,10 +99,15 @@ class LoginView(GenericAPIView):
 
 
 class LogoutView(APIView):
-    permission_classes = [AllowAny]
 
     def post(self, request, *args, **kwargs):
-        if not request.user.is_anonymous:
-            request.user.auth_token.delete()
+        request.user.auth_token.delete()
 
         return Response(status=200)
+        return Response(
+            {
+                'detail': 'Successfully logged out.'
+            },
+            status=status.HTTP_200_OK
+        )
+
