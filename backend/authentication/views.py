@@ -157,3 +157,72 @@ class LogoutView(APIView):
             status=status.HTTP_200_OK
         )
 
+
+class AccountRecoveryView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request: Request, *args, **kwargs):
+        serializer = AccountRecoverySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        user_email = serializer.validated_data['email']
+
+        user = User.objects.filter(email=user_email).first()
+        if user:
+            confirm_link = create_token_link(request, user, view_name='change-password')
+
+            subject = "Password change confirmation"
+            message = f"Follow the link to change your password - {confirm_link}"
+            send_email.delay(user.email, subject, message)
+
+        return Response(
+            {
+                'detail': 'Password reset e-mail has been sent.'
+            },
+            status=status.HTTP_200_OK
+        )
+
+
+class ChangePasswordView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request: Request, uidb64: str, token: str, *args, **kwargs):
+        serializer = ChangePasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        try:
+            user_id = uuid.UUID(force_str(urlsafe_base64_decode(uidb64)))
+        except (TypeError, ValueError, UnicodeDecodeError):
+            raise InvalidTokenError()
+
+        user = User.objects.filter(id=user_id).first()
+        if not user:
+            raise InvalidTokenError()
+
+        if not default_token_generator.check_token(user, token):
+            raise InvalidTokenError()
+
+        new_user_password = serializer.validated_data['password']
+
+        validate_user_password(new_user_password, user)
+
+        user.set_password(new_user_password)
+        user.save()
+
+        Token.objects.filter(user=user).delete()
+        password_changed(new_user_password, user)
+
+        subject = "Your password has been changed"
+        message = (f"Hello, {user.first_name.capitalize()}\n\n"
+                   f"The password for your account {user.email} was recently changed.\n\n"
+                   f"If you made this change, you can safely ignore this email.\n"
+                   f"If you did not change your password, please reset it "
+                   f"immediately or contact our support team.")
+        send_email.delay(user.email, subject, message)
+
+        return Response(
+            {
+                'detail': 'Password has been reset with the new password.'
+            },
+            status=status.HTTP_200_OK
+        )
